@@ -34,7 +34,7 @@ public class LegacySecurityConfig extends WebSecurityConfigurerAdapter {
 type MatcherPolicy = 'permitAll' | 'authenticated' | 'hasRole_ORGANISATEUR' | 'hasAuthority_ROLE_ADMIN';
 
 export const Chapter3Configuration: React.FC = () => {
-  const { setCustomCodeView } = useSimulationStore();
+  const { setCustomCodeView, syncStepSnapshot } = useSimulationStore();
 
   const [csrfDisabled, setCsrfDisabled] = useState(true);
   const [corsEnabled, setCorsEnabled] = useState(true);
@@ -88,10 +88,6 @@ export const Chapter3Configuration: React.FC = () => {
     ];
     return lines.join('\n');
   }, [csrfDisabled, corsEnabled, stateless, httpBasicEnabled, exceptionHandling, getEventsRule, postEventsRule, adminRule]);
-
-  useEffect(() => {
-    setCustomCodeView(generatedJava, 'SecurityConfig.java', [11, 12, 13, 14]);
-  }, [generatedJava, setCustomCodeView]);
 
   const evalResult = useMemo(() => {
     let policy: MatcherPolicy = getEventsRule;
@@ -166,6 +162,84 @@ export const Chapter3Configuration: React.FC = () => {
 
     return { status: 200, label: '200 OK', detail: '' };
   }, [testTarget, testRole, getEventsRule, postEventsRule, adminRule, httpBasicEnabled, exceptionHandling]);
+
+  const activeRuleLines = useMemo(() => {
+    const lines = generatedJava.split('\n');
+    const matched: number[] = [];
+    const targetMarker =
+      testTarget === 'GET /api/v1/events'
+        ? 'HttpMethod.GET, "/api/v1/events/**"'
+        : testTarget === 'POST /api/v1/events'
+          ? 'HttpMethod.POST, "/api/v1/events/**"'
+          : '"/api/v1/admin/**"';
+
+    lines.forEach((line, idx) => {
+      const num = idx + 1;
+      if (line.includes(targetMarker)) matched.push(num);
+      if (!httpBasicEnabled && line.includes('httpBasic')) matched.push(num);
+      if (evalResult.status >= 401 && exceptionHandling && (line.includes('authenticationEntryPoint') || line.includes('accessDeniedHandler'))) {
+        matched.push(num);
+      }
+    });
+    return matched.length > 0 ? matched : [11, 12, 13, 14];
+  }, [generatedJava, testTarget, httpBasicEnabled, exceptionHandling, evalResult.status]);
+
+  useEffect(() => {
+    setCustomCodeView(generatedJava, 'SecurityConfig.java', activeRuleLines);
+
+    const [method, path] = testTarget.split(' ');
+    const effectiveAuth = httpBasicEnabled && testRole !== 'ANONYME';
+    const principal = effectiveAuth ? `${testRole.toLowerCase()}.eventpro` : null;
+    const authorities = effectiveAuth ? [`ROLE_${testRole}`] : [];
+
+    syncStepSnapshot({
+      componentId:
+        evalResult.status === 401
+          ? 'rest-auth-entry-point'
+          : evalResult.status === 403
+            ? 'rest-access-denied-handler'
+            : 'authorization-filter',
+      payload: {
+        direction: 'response',
+        method,
+        path,
+        statusCode: evalResult.status,
+        statusText: evalResult.status === 200 ? 'OK' : evalResult.status === 401 ? 'Unauthorized' : 'Forbidden',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Security-Session-Policy': stateless ? 'STATELESS' : 'IF_REQUIRED',
+          ...(evalResult.status === 401 ? { 'WWW-Authenticate': 'Basic realm="EventPro API"' } : {}),
+        },
+        body:
+          evalResult.status === 200
+            ? JSON.stringify({ endpoint: path, grantedRole: testRole, status: 'OK' }, null, 2)
+            : JSON.stringify({ status: evalResult.status, error: evalResult.label, path }, null, 2),
+      },
+      context: {
+        authenticated: effectiveAuth,
+        principal,
+        authorities,
+        credentialsCleared: effectiveAuth,
+        authenticationType: effectiveAuth
+          ? 'UsernamePasswordAuthenticationToken (authenticated=true)'
+          : 'AnonymousAuthenticationToken',
+        sessionPolicy: stateless ? 'STATELESS' : 'IF_REQUIRED',
+        note: evalResult.detail,
+      },
+      databaseTrace: null,
+      highlightLines: activeRuleLines,
+    });
+  }, [
+    generatedJava,
+    activeRuleLines,
+    setCustomCodeView,
+    syncStepSnapshot,
+    testTarget,
+    testRole,
+    evalResult,
+    stateless,
+    httpBasicEnabled,
+  ]);
 
   return (
     <div className="space-y-12">
@@ -414,6 +488,7 @@ export const Chapter3Configuration: React.FC = () => {
         <JavaCodePanel
           code={generatedJava}
           fileName="SecurityConfig.java"
+          highlightLines={activeRuleLines}
           compareCode={SS5_LEGACY_CODE}
           compareTitle="Spring Security 5 (WebSecurityConfigurerAdapter — Obsolete)"
           mainTitle="Spring Security 6 (Lambda DSL — Recommande)"

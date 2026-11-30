@@ -4,6 +4,7 @@ import { ChapterMeta } from '../../types/academy';
 import { ALL_MODULES } from '../../data/curriculum';
 import { Clock, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useProgressStore } from '../../stores/useProgressStore';
+import { ConceptPedagogyPanel } from './ConceptPedagogyPanel';
 
 interface ChapterHeaderProps {
   chapter: ChapterMeta;
@@ -120,6 +121,9 @@ export const ChapterHeader: React.FC<ChapterHeaderProps> = ({ chapter }) => {
           ))}
         </div>
       )}
+
+      {/* Structured Concept Overview & Official References */}
+      {chapter.conceptGuide && <ConceptPedagogyPanel guide={chapter.conceptGuide} />}
     </header>
   );
 };

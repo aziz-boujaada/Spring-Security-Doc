@@ -119,15 +119,15 @@ export const RightInspector: React.FC = () => {
 
         {inspectorTab === 'context' && (
           <div className="space-y-5">
-            {/* SecurityContextHolder Snapshot */}
+            {/* SecurityContextHolder / Authentication / GrantedAuthority Snapshot */}
             <div className="space-y-2.5">
               <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-200">
-                Etat du SecurityContextHolder
+                SecurityContext · Authentication · GrantedAuthority
               </h4>
               {liveContext ? (
                 <div className="rounded-lg border border-slate-200 dark:border-[#232936] bg-slate-50 dark:bg-[#12151C] p-3.5 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Authentifie</span>
+                    <span className="text-slate-500 dark:text-slate-400">isAuthenticated()</span>
                     <span
                       className={`inline-flex items-center gap-1 font-mono font-medium ${
                         liveContext.authenticated
@@ -144,19 +144,33 @@ export const RightInspector: React.FC = () => {
                     </span>
                   </div>
 
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400 shrink-0">Authentication</span>
+                    <span className="font-mono text-right text-slate-900 dark:text-slate-100 break-all">
+                      {liveContext.authenticationType}
+                    </span>
+                  </div>
+
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500 dark:text-slate-400">Principal</span>
+                    <span className="text-slate-500 dark:text-slate-400">getPrincipal()</span>
                     <span className="font-mono text-slate-900 dark:text-slate-100 truncate">
                       {liveContext.principal ?? 'null'}
                     </span>
                   </div>
 
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-slate-500 dark:text-slate-400">Authorities</span>
-                    <span className="font-mono text-right text-[#528E2B] dark:text-[#6DB33F]">
+                    <span className="text-slate-500 dark:text-slate-400 shrink-0">GrantedAuthority[]</span>
+                    <span className="font-mono text-right text-[#528E2B] dark:text-[#6DB33F] break-all">
                       {liveContext.authorities.length > 0
                         ? liveContext.authorities.join(', ')
                         : '[]'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400">eraseCredentials()</span>
+                    <span className="font-mono text-slate-800 dark:text-slate-200">
+                      {String(liveContext.credentialsCleared)}
                     </span>
                   </div>
 

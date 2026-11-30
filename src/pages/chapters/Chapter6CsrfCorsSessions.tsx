@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CHAPTERS } from '../../data/curriculum';
 import { ChapterHeader } from '../../components/pedagogy/ChapterHeader';
 import { JavaCodePanel } from '../../components/code/JavaCodePanel';
@@ -23,7 +23,7 @@ public CorsConfigurationSource corsConfigurationSource() {
 }`;
 
 export const Chapter6CsrfCorsSessions: React.FC = () => {
-  const { setCustomCodeView } = useSimulationStore();
+  const { setCustomCodeView, syncStepSnapshot } = useSimulationStore();
 
   // CSRF Lab state
   const [csrfMode, setCsrfMode] = useState<'vulnerable' | 'synchronizer' | 'stateless_rest'>('synchronizer');
@@ -42,11 +42,83 @@ export const Chapter6CsrfCorsSessions: React.FC = () => {
   const [sessionAuthenticated, setSessionAuthenticated] = useState(false);
   const [sessionModelTab, setSessionModelTab] = useState<'STATEFUL' | 'STATELESS'>('STATELESS');
 
-  useEffect(() => {
-    setCustomCodeView(CORS_CSRF_JAVA, 'CorsAndSessionConfig.java', [4, 5, 6]);
-  }, [setCustomCodeView]);
-
   const corsAllowed = corsConfiguredInSpring && angularOrigin === allowedOriginSetting;
+  const highlightLines = useMemo(
+    () => (corsConfiguredInSpring ? [4, 5, 6, 7] : [1, 2, 10]),
+    [corsConfiguredInSpring]
+  );
+
+  useEffect(() => {
+    setCustomCodeView(CORS_CSRF_JAVA, 'CorsConfigurationSource.java', highlightLines);
+
+    const statusCode = !corsAllowed
+      ? corsConfiguredInSpring
+        ? 403
+        : 401
+      : csrfMode === 'synchronizer'
+        ? 403
+        : csrfMode === 'stateless_rest'
+          ? 401
+          : 200;
+
+    syncStepSnapshot({
+      componentId: !corsAllowed ? 'cors-filter' : 'csrf-filter',
+      payload: {
+        direction: 'response',
+        method: httpMethodCors,
+        path: '/api/v1/events',
+        statusCode,
+        statusText: statusCode === 200 ? 'OK' : statusCode === 401 ? 'Unauthorized' : 'Forbidden',
+        headers: {
+          Origin: angularOrigin,
+          ...(corsAllowed ? { 'Access-Control-Allow-Origin': allowedOriginSetting } : {}),
+          'X-CSRF-Mode': csrfMode,
+          ...(sessionModelTab === 'STATEFUL'
+            ? {
+                'Set-Cookie': `JSESSIONID=${sessionId}; Path=/${flagHttpOnly ? '; HttpOnly' : ''}${
+                  flagSecure ? '; Secure' : ''
+                }; SameSite=${flagSameSite}`,
+              }
+            : { 'X-Session-Policy': 'STATELESS (aucun cookie)' }),
+        },
+        body: corsAllowed
+          ? `CORS autorise pour ${angularOrigin} | CSRF=${csrfMode}`
+          : `CORS bloque par ${corsConfiguredInSpring ? 'origine non autorisee' : 'CorsFilter absent'}`,
+      },
+      context: {
+        authenticated: sessionAuthenticated,
+        principal: sessionAuthenticated ? 'camille.client' : null,
+        authorities: sessionAuthenticated ? ['ROLE_CLIENT'] : [],
+        credentialsCleared: sessionAuthenticated,
+        authenticationType: sessionAuthenticated
+          ? 'UsernamePasswordAuthenticationToken'
+          : 'AnonymousAuthenticationToken',
+        sessionPolicy: sessionModelTab === 'STATELESS' ? 'STATELESS' : 'IF_REQUIRED',
+        note:
+          sessionModelTab === 'STATELESS'
+            ? 'Mode STATELESS EventPro : aucun cookie JSESSIONID, CSRF desactive sans risque.'
+            : 'Mode STATEFUL : HttpSession active, CsrfFilter obligatoire sur POST/PUT/DELETE.',
+      },
+      databaseTrace: null,
+      highlightLines,
+    });
+  }, [
+    setCustomCodeView,
+    syncStepSnapshot,
+    corsAllowed,
+    corsConfiguredInSpring,
+    csrfMode,
+    httpMethodCors,
+    angularOrigin,
+    allowedOriginSetting,
+    sessionModelTab,
+    sessionId,
+    flagHttpOnly,
+    flagSecure,
+    flagSameSite,
+    sessionAuthenticated,
+    highlightLines,
+  ]);
 
   return (
     <div className="space-y-12">
@@ -414,7 +486,11 @@ export const Chapter6CsrfCorsSessions: React.FC = () => {
           </div>
         </div>
 
-        <JavaCodePanel code={CORS_CSRF_JAVA} fileName="CorsConfigurationSource.java" />
+        <JavaCodePanel
+          code={CORS_CSRF_JAVA}
+          fileName="CorsConfigurationSource.java"
+          highlightLines={highlightLines}
+        />
       </section>
 
       <InteractiveQuiz

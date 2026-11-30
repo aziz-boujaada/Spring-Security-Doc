@@ -11,12 +11,14 @@ import {
   XCircle,
   Database,
   Server,
+  Code2,
 } from 'lucide-react';
 import { SimulationDefinition } from '../../types/academy';
 import { PlaybackSpeed, useSimulationStore } from '../../stores/useSimulationStore';
 import { useProgressStore } from '../../stores/useProgressStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { FlowDiagram } from './FlowDiagram';
+import { JavaCodePanel } from '../code/JavaCodePanel';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface SimulationPlayerProps {
@@ -51,6 +53,7 @@ export const SimulationPlayer: React.FC<SimulationPlayerProps> = ({
   const markSimulationCompleted = useProgressStore((s) => s.markSimulationCompleted);
   const { setMobileInspectorOpen, setRightInspectorOpen } = useUiStore();
   const [useAlternateView, setUseAlternateView] = useState(false);
+  const [showInlineJava, setShowInlineJava] = useState(true);
 
   const activeScenario =
     simulation.scenarios.find((sc) => sc.id === scenarioId) ?? simulation.scenarios[0];
@@ -141,33 +144,48 @@ export const SimulationPlayer: React.FC<SimulationPlayerProps> = ({
             </p>
           </div>
 
-          {simulation.alternateView && (
-            <div className="flex items-center p-1 rounded-lg bg-slate-100 dark:bg-[#0B0D11] border border-slate-200 dark:border-[#232936]">
-              <button
-                type="button"
-                onClick={() => setUseAlternateView(false)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  !useAlternateView
-                    ? 'bg-white dark:bg-[#1B202B] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {simulation.alternateView.defaultLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() => setUseAlternateView(true)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  useAlternateView
-                    ? 'bg-white dark:bg-[#1B202B] text-[#528E2B] dark:text-[#6DB33F] shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>{simulation.alternateView.label}</span>
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {simulation.alternateView && (
+              <div className="flex items-center p-1 rounded-lg bg-slate-100 dark:bg-[#0B0D11] border border-slate-200 dark:border-[#232936]">
+                <button
+                  type="button"
+                  onClick={() => setUseAlternateView(false)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    !useAlternateView
+                      ? 'bg-white dark:bg-[#1B202B] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {simulation.alternateView.defaultLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUseAlternateView(true)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    useAlternateView
+                      ? 'bg-white dark:bg-[#1B202B] text-[#528E2B] dark:text-[#6DB33F] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>{simulation.alternateView.label}</span>
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowInlineJava(!showInlineJava)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                showInlineJava
+                  ? 'border-[#6DB33F] bg-[#6DB33F]/10 text-[#4B8325] dark:text-[#6DB33F]'
+                  : 'border-slate-200 dark:border-[#262C3A] bg-slate-50 dark:bg-[#0E1117] text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Code2 className="w-3.5 h-3.5" />
+              <span>Code Java synchronise</span>
+            </button>
+          </div>
         </div>
 
         {/* Scenarios Switcher */}
@@ -198,27 +216,51 @@ export const SimulationPlayer: React.FC<SimulationPlayerProps> = ({
         </div>
       </div>
 
-      {/* Interactive React Flow Canvas */}
+      {/* Interactive React Flow Canvas (+ Optional Synchronized Java Code) */}
       <div className="p-4 bg-slate-50/40 dark:bg-[#0E1117]">
-        <FlowDiagram
-          nodes={activeNodes}
-          edges={activeEdges}
-          activeNodeIds={currentStep.activeNodeIds}
-          completedNodeIds={currentStep.completedNodeIds}
-          errorNodeIds={currentStep.errorNodeIds}
-          warningNodeIds={currentStep.warningNodeIds}
-          activeEdgeIds={currentStep.activeEdgeIds}
-          selectedComponentId={selectedComponentId}
-          onSelectComponent={(compId) => {
-            selectComponent(compId, true);
-            if (window.innerWidth < 1024) {
-              setMobileInspectorOpen(true);
-            } else {
-              setRightInspectorOpen(true);
-            }
-          }}
-          heightClass={diagramHeightClass}
-        />
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            showInlineJava ? 'xl:grid-cols-12 items-stretch' : ''
+          }`}
+        >
+          <div className={showInlineJava ? 'xl:col-span-7 min-w-0' : 'w-full'}>
+            <FlowDiagram
+              nodes={activeNodes}
+              edges={activeEdges}
+              activeNodeIds={currentStep.activeNodeIds}
+              completedNodeIds={currentStep.completedNodeIds}
+              errorNodeIds={currentStep.errorNodeIds}
+              warningNodeIds={currentStep.warningNodeIds}
+              activeEdgeIds={currentStep.activeEdgeIds}
+              selectedComponentId={selectedComponentId}
+              onSelectComponent={(compId) => {
+                selectComponent(compId, true);
+                if (window.innerWidth < 1024) {
+                  setMobileInspectorOpen(true);
+                } else {
+                  setRightInspectorOpen(true);
+                }
+              }}
+              heightClass={diagramHeightClass}
+            />
+          </div>
+
+          {showInlineJava && (
+            <div className="xl:col-span-5 min-w-0 flex flex-col justify-between gap-2">
+              <JavaCodePanel
+                code={simulation.javaCode}
+                fileName={simulation.javaFileName}
+                highlightLines={currentStep.highlightLines}
+                compact
+              />
+              {currentStep.highlightLines.length > 0 && (
+                <div className="px-3 py-1.5 rounded-lg border border-[#6DB33F]/30 bg-[#6DB33F]/10 text-[11px] font-mono text-[#4B8325] dark:text-[#6DB33F]">
+                  Lignes synchronisees avec l’etape {stepIndex + 1} : L.{currentStep.highlightLines.join(', L.')}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Controls & Dynamic Step Explanation */}
@@ -317,7 +359,7 @@ export const SimulationPlayer: React.FC<SimulationPlayerProps> = ({
           </div>
         </div>
 
-        {/* Active Step Narrative Box */}
+        {/* Active Step Narrative Box + Live SecurityContext Strip */}
         <AnimatePresence mode="wait">
           <motion.div
             key={`${activeScenario.id}-${currentStep.id}`}
@@ -325,19 +367,33 @@ export const SimulationPlayer: React.FC<SimulationPlayerProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="rounded-lg border border-slate-200 dark:border-[#232936] bg-slate-50 dark:bg-[#0E1117] p-4"
+            className="rounded-lg border border-slate-200 dark:border-[#232936] bg-slate-50 dark:bg-[#0E1117] p-4 space-y-2.5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
                 {currentStep.title}
               </h4>
-              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                Contexte : {currentStep.securityContext.authenticated ? currentStep.securityContext.principal : 'Non authentifie'}
-              </span>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                <span>
+                  Principal :{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {currentStep.securityContext.principal ?? 'anonyme'}
+                  </strong>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="text-[#528E2B] dark:text-[#6DB33F]">
+                  GrantedAuthority: [{currentStep.securityContext.authorities.join(', ') || 'AUCUNE'}]
+                </span>
+              </div>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {currentStep.description}
             </p>
+            <div className="pt-2 border-t border-slate-200/80 dark:border-[#232936] flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Authentication: {currentStep.securityContext.authenticationType}</span>
+              <span>SessionPolicy: {currentStep.securityContext.sessionPolicy}</span>
+              <span>Credentials effaces: {String(currentStep.securityContext.credentialsCleared)}</span>
+            </div>
           </motion.div>
         </AnimatePresence>
 

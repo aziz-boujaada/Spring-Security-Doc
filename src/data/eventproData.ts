@@ -438,6 +438,13 @@ export const EVENTPRO_ENDPOINTS: EventProEndpoint[] = [
 
 export const DEFAULT_FILTER_CHAIN_RULES: FilterChainRule[] = [
   {
+    id: 'rule-event-stats',
+    method: 'GET',
+    pattern: '/api/v1/events/*/stats',
+    accessType: 'hasAnyRole',
+    roles: ['ORGANISATEUR', 'ADMIN'],
+  },
+  {
     id: 'rule-public-events',
     method: 'GET',
     pattern: '/api/v1/events/**',

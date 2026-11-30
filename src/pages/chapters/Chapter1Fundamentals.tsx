@@ -156,7 +156,7 @@ const ATTACK_LABS: Record<
 };
 
 export const Chapter1Fundamentals: React.FC = () => {
-  const { setCustomCodeView } = useSimulationStore();
+  const { setCustomCodeView, syncStepSnapshot } = useSimulationStore();
   const [scenarioId, setScenarioId] = useState<AuthScenarioId>('anonymous');
   const [isHttps, setIsHttps] = useState(false);
   const [rateLimitEnabled, setRateLimitEnabled] = useState(false);
@@ -169,20 +169,122 @@ export const Chapter1Fundamentals: React.FC = () => {
   const attack = ATTACK_LABS[activeAttack];
 
   useEffect(() => {
-    setCustomCodeView(
-      `// Protection en profondeur dans EventPro\n` +
-        `http\n` +
-        `    .requiresChannel(ch -> ch.anyRequest().requiresSecure()) // HTTPS\n` +
-        `    .headers(h -> h.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true)))\n` +
-        `    .authorizeHttpRequests(auth -> auth\n` +
-        `        .requestMatchers(HttpMethod.GET, "/api/v1/events/**").permitAll()\n` +
-        `        .requestMatchers(HttpMethod.POST, "/api/v1/events/**").hasAnyRole("ORGANISATEUR", "ADMIN")\n` +
-        `        .anyRequest().authenticated()\n` +
-        `    );`,
-      'Chapter1DefenseInDepth.java',
-      [3, 4, 7]
-    );
-  }, [setCustomCodeView]);
+    const ch1Java =
+      `@Configuration\n` +
+      `@EnableWebSecurity\n` +
+      `public class Chapter1DefenseInDepth {\n\n` +
+      `    @Bean\n` +
+      `    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {\n` +
+      `        return http\n` +
+      `            .requiresChannel(ch -> ch.anyRequest().requiresSecure()) // HTTPS\n` +
+      `            .headers(h -> h.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true)))\n` +
+      `            .authorizeHttpRequests(auth -> auth\n` +
+      `                .requestMatchers(HttpMethod.GET, "/api/v1/events/**").permitAll()\n` +
+      `                .requestMatchers(HttpMethod.POST, "/api/v1/events/**").hasAnyRole("ORGANISATEUR", "ADMIN")\n` +
+      `                .anyRequest().authenticated()\n` +
+      `            )\n` +
+      `            .httpBasic(Customizer.withDefaults())\n` +
+      `            .build();\n` +
+      `    }\n` +
+      `}`;
+
+    const highlights = isHttps ? [8, 9, 12] : [12, 15];
+    setCustomCodeView(ch1Java, 'Chapter1DefenseInDepth.java', highlights);
+
+    const isAuthed = scenarioId === 'client_role' || scenarioId === 'orga_role';
+    const principal =
+      scenarioId === 'client_role'
+        ? 'camille.client'
+        : scenarioId === 'orga_role'
+          ? 'marc.orga'
+          : null;
+    const authorities =
+      scenarioId === 'client_role'
+        ? ['ROLE_CLIENT']
+        : scenarioId === 'orga_role'
+          ? ['ROLE_ORGANISATEUR']
+          : [];
+
+    const responseHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(isHttps
+        ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' }
+        : { 'X-Transport-Warning': 'HTTP non chiffre (canal vulnérable)' }),
+      ...(activeScenario.status === 401
+        ? { 'WWW-Authenticate': 'Basic realm="EventPro API"' }
+        : {}),
+    };
+
+    syncStepSnapshot({
+      componentId:
+        activeScenario.status === 401
+          ? 'rest-auth-entry-point'
+          : activeScenario.status === 403
+            ? 'rest-access-denied-handler'
+            : 'controller-endpoint',
+      payload: {
+        direction: 'response',
+        method: 'POST',
+        path: '/api/v1/events',
+        statusCode: activeScenario.status,
+        statusText:
+          activeScenario.status === 200
+            ? 'OK'
+            : activeScenario.status === 401
+              ? 'Unauthorized'
+              : 'Forbidden',
+        headers: responseHeaders,
+        body:
+          activeScenario.status === 200
+            ? '{"id": 42, "title": "Spring Summit Paris", "status": "PUBLISHED"}'
+            : JSON.stringify(
+                {
+                  status: activeScenario.status,
+                  error: activeScenario.status === 401 ? 'Unauthorized' : 'Forbidden',
+                  message: activeScenario.title,
+                  path: '/api/v1/events',
+                },
+                null,
+                2
+              ),
+      },
+      context: {
+        authenticated: isAuthed,
+        principal,
+        authorities,
+        credentialsCleared: isAuthed,
+        authenticationType: isAuthed
+          ? 'UsernamePasswordAuthenticationToken (authenticated=true)'
+          : 'AnonymousAuthenticationToken',
+        sessionPolicy: 'STATELESS',
+        note: activeScenario.explanation,
+      },
+      databaseTrace:
+        scenarioId === 'anonymous'
+          ? null
+          : {
+              engine: 'PostgreSQL 16 (EventPro DB)',
+              operation:
+                scenarioId === 'bad_password'
+                  ? 'SELECT'
+                  : activeScenario.status === 403
+                    ? 'DENIED'
+                    : 'INSERT',
+              sql:
+                scenarioId === 'bad_password' || activeScenario.status === 403
+                  ? 'SELECT id, username, password_hash, role FROM users WHERE username = $1;'
+                  : 'INSERT INTO events (title, organizer_id, status) VALUES ($1, $2, $3) RETURNING id;',
+              executionMs: scenarioId === 'orga_role' ? 6 : 3,
+              note:
+                scenarioId === 'bad_password'
+                  ? 'Hash recupere puis rejete par BCryptPasswordEncoder.matches().'
+                  : activeScenario.status === 403
+                    ? 'AuthorizationFilter bloque avant toute ecriture en base.'
+                    : 'Evenement persiste apres validation ROLE_ORGANISATEUR.',
+            },
+      highlightLines: highlights,
+    });
+  }, [setCustomCodeView, syncStepSnapshot, scenarioId, isHttps, activeScenario]);
 
   useEffect(() => {
     if (!bruteRunning) return;

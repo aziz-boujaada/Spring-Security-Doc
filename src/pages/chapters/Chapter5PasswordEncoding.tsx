@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CHAPTERS } from '../../data/curriculum';
 import { ChapterHeader } from '../../components/pedagogy/ChapterHeader';
 import { JavaCodePanel } from '../../components/code/JavaCodePanel';
@@ -57,7 +57,7 @@ public class PasswordEncoderConfig {
 }`;
 
 export const Chapter5PasswordEncoding: React.FC = () => {
-  const { setCustomCodeView } = useSimulationStore();
+  const { setCustomCodeView, syncStepSnapshot } = useSimulationStore();
 
   const [rawPassword, setRawPassword] = useState('OrgaEventPro2026!');
   const [costFactor, setCostFactor] = useState(10);
@@ -65,10 +65,6 @@ export const Chapter5PasswordEncoding: React.FC = () => {
   const [saltB, setSaltB] = useState('X7kLmP2qRt9VwYz3AbCdEf');
   const [verifyInput, setVerifyInput] = useState('OrgaEventPro2026!');
   const [selectedPrefix, setSelectedPrefix] = useState<'{bcrypt}' | '{argon2}' | '{pbkdf2}' | '{noop}'>('{bcrypt}');
-
-  useEffect(() => {
-    setCustomCodeView(PASSWORD_ENCODER_JAVA, 'PasswordEncoderConfig.java', [5, 6, 7]);
-  }, [setCustomCodeView]);
 
   const hashA = pedagogicalBcryptDemo(rawPassword, costFactor, saltA);
   const hashB = pedagogicalBcryptDemo(rawPassword, costFactor, saltB);
@@ -81,6 +77,56 @@ export const Chapter5PasswordEncoding: React.FC = () => {
 
   const matchesResult = verifyInput === rawPassword && rawPassword.length > 0;
   const estimatedMs = Math.round(Math.pow(2, costFactor - 6) * 5.5);
+  const highlightLines = useMemo(
+    () => (selectedPrefix === '{bcrypt}' ? [4, 5, 6, 7] : [10, 11, 12]),
+    [selectedPrefix]
+  );
+
+  useEffect(() => {
+    setCustomCodeView(PASSWORD_ENCODER_JAVA, 'PasswordEncoderConfig.java', highlightLines);
+    syncStepSnapshot({
+      componentId: matchesResult ? 'password-encoder' : 'dao-auth-provider',
+      payload: {
+        direction: 'internal',
+        method: 'POST',
+        path: '/api/v1/auth/me',
+        statusCode: matchesResult ? 200 : 401,
+        statusText: matchesResult ? 'OK' : 'Unauthorized',
+        headers: {
+          'PasswordEncoder-Algo': selectedPrefix,
+          'BCrypt-Cost-Factor': String(costFactor),
+          ...(matchesResult ? {} : { 'WWW-Authenticate': 'Basic realm="EventPro API"' }),
+        },
+        body: matchesResult
+          ? `matches(raw, "${hashA.slice(0, 29)}...") -> true`
+          : `BadCredentialsException: matches() a retourne false`,
+      },
+      context: {
+        authenticated: matchesResult,
+        principal: matchesResult ? 'marc.orga' : null,
+        authorities: matchesResult ? ['ROLE_ORGANISATEUR'] : [],
+        credentialsCleared: matchesResult,
+        authenticationType: matchesResult
+          ? 'UsernamePasswordAuthenticationToken (authenticated=true)'
+          : 'UsernamePasswordAuthenticationToken (rejected)',
+        sessionPolicy: 'STATELESS',
+        note: matchesResult
+          ? `DaoAuthenticationProvider valide le hash BCrypt (cout ${costFactor}, ~${estimatedMs}ms) puis appelle eraseCredentials().`
+          : 'BCryptPasswordEncoder.matches() retourne false : ProviderManager leve BadCredentialsException (-> HTTP 401).',
+      },
+      databaseTrace: {
+        engine: 'PostgreSQL 16 (EventPro DB)',
+        operation: 'SELECT',
+        sql: 'SELECT username, password_hash, role FROM users WHERE username = $1;',
+        params: ['marc.orga'],
+        rowCount: 1,
+        executionMs: 3,
+        returnedRecord: `password_hash = "${selectedPrefix === '{bcrypt}' ? '' : selectedPrefix}${hashA}"`,
+        note: 'Le mot de passe en clair n’est jamais stocke ni compare en SQL : la verification se fait en memoire Java.',
+      },
+      highlightLines,
+    });
+  }, [setCustomCodeView, syncStepSnapshot, matchesResult, selectedPrefix, costFactor, hashA, estimatedMs]);
 
   const prefixInfo: Record<string, string> = {
     '{bcrypt}': 'Standard eprouve dans Spring Security. Utilise Blowfish + salt 128 bits integre.',
@@ -339,7 +385,11 @@ export const Chapter5PasswordEncoding: React.FC = () => {
           </table>
         </div>
 
-        <JavaCodePanel code={PASSWORD_ENCODER_JAVA} fileName="PasswordEncoderConfig.java" />
+        <JavaCodePanel
+          code={PASSWORD_ENCODER_JAVA}
+          fileName="PasswordEncoderConfig.java"
+          highlightLines={highlightLines}
+        />
       </section>
 
       <InteractiveQuiz

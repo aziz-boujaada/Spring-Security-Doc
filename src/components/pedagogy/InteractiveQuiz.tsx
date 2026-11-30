@@ -30,7 +30,7 @@ export const InteractiveQuiz: React.FC<InteractiveQuizProps> = ({
   }, 0);
 
   return (
-    <div className="space-y-8 pt-6 border-t border-slate-200 dark:border-[#232936]">
+    <div id="validation-quiz" className="space-y-8 pt-6 border-t border-slate-200 dark:border-[#232936] scroll-mt-20">
       {/* Scenarios "Que se passe-t-il si..." */}
       {chapter.whatIfs.length > 0 && (
         <section className="space-y-3">

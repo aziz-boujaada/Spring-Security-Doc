@@ -18,6 +18,42 @@ export const CHAPTERS: ChapterMeta[] = [
       { id: 'http-vs-https', title: 'HTTP vs HTTPS, TLS & HSTS' },
       { id: 'owasp-attacks', title: 'Laboratoire d’attaques isolees & OWASP API' },
     ],
+    conceptGuide: {
+      definition:
+        'La securite Web repose sur deux verrous distincts : prouver une identite (Authentification -> 401 si absent/faux) puis verifier les permissions (Autorisation -> 403 si insuffisant), proteges en transport par TLS/HTTPS.',
+      problem:
+        'Confondre 401 et 403 casse la gestion d’erreur des clients API ; exposer une API sans HTTPS, sans defense en profondeur ou sans controle d’ownership (BOLA) permet le vol de comptes et de donnees.',
+      internalMechanics: [
+        '1. Transport TLS chiffre le canal TCP avant meme l’analyse des headers HTTP.',
+        '2. Spring Security verifie d’abord la preuve d’identite (Authentication) puis les droits (Authorization).',
+        '3. La couche metier / JPA applique enfin le controle d’appartenance objet (anti-BOLA).',
+      ],
+      bestPractices: [
+        'Toujours retourner 401 Unauthorized (identite inconnue) et 403 Forbidden (droits insuffisants).',
+        'Activer HTTPS + HSTS en production et appliquer le principe du moindre privilege (.anyRequest().authenticated()).',
+        'Filtrer chaque requete metier par l’identite issue du SecurityContextHolder (jamais faire confiance a un userId client).',
+      ],
+      references: [
+        {
+          title: 'OWASP API Security Top 10 — API1:2023 (BOLA) & API2:2023',
+          source: 'OWASP',
+          url: 'https://owasp.org/API-Security/editions/2023/en/0x11-t10/',
+          note: 'Referentiel officiel des 10 vulnerabilites critiques d’API REST.',
+        },
+        {
+          title: 'RFC 9110 — HTTP Semantics (401 Unauthorized & 403 Forbidden)',
+          source: 'RFC 9110',
+          url: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2',
+          note: 'Definition normative des statuts HTTP d’authentification et d’autorisation.',
+        },
+        {
+          title: 'Spring Security 6 — Security HTTP Response Headers (HSTS, CSP)',
+          source: 'Spring Security 6',
+          url: 'https://docs.spring.io/spring-security/reference/servlet/exploits/headers.html',
+          note: 'Documentation officielle Spring Security 6.2 sur les headers de defense.',
+        },
+      ],
+    },
     quizzes: [
       {
         id: 'q1-1',
@@ -93,6 +129,37 @@ export const CHAPTERS: ChapterMeta[] = [
       { id: 'delegation-chain', title: 'Flux conceptuel vs Ordre reel des filtres' },
       { id: 'auth-mechanics', title: 'AuthenticationManager, Provider & SecurityContext' },
     ],
+    conceptGuide: {
+      definition:
+        'Spring Security s’execute comme une chaine ordonnee de filtres Servlet pilotees par FilterChainProxy avant que DispatcherServlet n’appelle vos Controllers.',
+      problem:
+        'Sans point d’entree unifie et sans ordre strict entre authentification, capture d’exceptions et autorisation, les controllers seraient exposes ou les erreurs renverraient HTTP 500.',
+      internalMechanics: [
+        'DelegatingFilterProxy (conteneur Tomcat) delegue vers le bean Spring FilterChainProxy.',
+        'SecurityFilterChain selectionne la liste ordonnee de filtres selon le pattern HTTP.',
+        'BasicAuthenticationFilter delegue a ProviderManager -> DaoAuthenticationProvider -> UserDetailsService.',
+        'ExceptionTranslationFilter entoure AuthorizationFilter pour traduire les exceptions en 401/403.',
+      ],
+      bestPractices: [
+        'Ne jamais court-circuiter SecurityContextHolder : lire l’utilisateur via Authentication injecte ou SecurityContextHolder.',
+        'Comprendre pourquoi ExceptionTranslationFilter precede toujours AuthorizationFilter.',
+        'Verifier que FilterChainProxy purge SecurityContextHolder dans un bloc finally (thread pool Tomcat).',
+      ],
+      references: [
+        {
+          title: 'Spring Security 6 — Servlet Security Architecture',
+          source: 'Spring Security 6',
+          url: 'https://docs.spring.io/spring-security/reference/servlet/architecture.html',
+          note: 'Schema officiel DelegatingFilterProxy, FilterChainProxy et SecurityFilterChain.',
+        },
+        {
+          title: 'Spring Security 6 — DaoAuthenticationProvider & ProviderManager',
+          source: 'Spring Security 6',
+          url: 'https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/dao-authentication-provider.html',
+          note: 'Cycle d’authentification base utilisateur et PasswordEncoder.',
+        },
+      ],
+    },
     quizzes: [
       {
         id: 'q2-1',
@@ -167,6 +234,36 @@ export const CHAPTERS: ChapterMeta[] = [
       { id: 'matchers-roles', title: 'requestMatchers, hasRole vs hasAuthority' },
       { id: 'ss5-vs-ss6', title: 'Comparaison Spring Security 5 vs 6' },
     ],
+    conceptGuide: {
+      definition:
+        'Spring Security 6 (Spring Boot 3.2.x) remplace l’heritage WebSecurityConfigurerAdapter par un @Bean SecurityFilterChain configure exclusivement en Lambda DSL.',
+      problem:
+        'L’ancien DSL (.and(), antMatchers, authorizeRequests) provoquait des ambiguites d’ordre et de chainage. Un mauvais ordre dans authorizeHttpRequests() inverse les permissions (first-match-wins).',
+      internalMechanics: [
+        'HttpSecurity construit une DefaultSecurityFilterChain evaluee au demarrage.',
+        'authorizeHttpRequests() enregistre un AuthorizationFilter evaluant chaque requestMatchers de haut en bas.',
+        'hasRole("ADMIN") ajoute le prefixe "ROLE_" ; hasAuthority("ROLE_ADMIN") compare la chaine exacte.',
+      ],
+      bestPractices: [
+        'Toujours declarer les routes specifiques en premier et .anyRequest().authenticated() en dernier.',
+        'Privilegier la syntaxe Lambda DSL SS6 (.csrf(csrf -> csrf.disable())) compatible Spring Security 7.',
+        'Configurer SessionCreationPolicy.STATELESS pour toute API REST consommee sans session HTML.',
+      ],
+      references: [
+        {
+          title: 'Spring Security 6 — Lambda DSL & Authorize HttpServletRequests',
+          source: 'Spring Security 6',
+          url: 'https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html',
+          note: 'Reference officielle requestMatchers, hasRole vs hasAuthority.',
+        },
+        {
+          title: 'Spring Boot 3.2 — Default Security Configuration',
+          source: 'Spring Boot 3.2',
+          url: 'https://docs.spring.io/spring-boot/docs/3.2.x/reference/html/web.html#web.security',
+          note: 'Auto-configuration SecurityFilterChain dans Spring Boot 3.2.x.',
+        },
+      ],
+    },
     quizzes: [
       {
         id: 'q3-1',
@@ -228,6 +325,36 @@ export const CHAPTERS: ChapterMeta[] = [
       { id: 'base64-lab', title: 'Encodeur / Decodeur Base64 & Mythe du chiffrement' },
       { id: 'status-challenge', title: 'Reponses 200, 401 (WWW-Authenticate) et 403' },
     ],
+    conceptGuide: {
+      definition:
+        'HTTP Basic (RFC 7617) transmet les identifiants a chaque requete via le header Authorization: Basic <base64(username:password)>, traite en mode stateless par BasicAuthenticationFilter.',
+      problem:
+        'Base64 est un encodage reversible sans cle secrete. Sans HTTPS/TLS, les mots de passe circulent en clair ; sans EntryPoint JSON, le challenge 401 reste peu lisible pour un front REST.',
+      internalMechanics: [
+        'BasicAuthenticationConverter lit Authorization: Basic ... et decoupe sur le premier ":".',
+        'DaoAuthenticationProvider charge UserDetails et compare le mot de passe avec BCrypt.',
+        'En cas d’absence ou d’erreur, RestAuthenticationEntryPoint retourne HTTP 401 + WWW-Authenticate: Basic realm="EventPro API".',
+      ],
+      bestPractices: [
+        'Exiger imperativement HTTPS/TLS des qu’HTTP Basic est active.',
+        'Combiner httpBasic() avec SessionCreationPolicy.STATELESS et un AuthenticationEntryPoint JSON.',
+        'Pour des clients navigateurs grand public en production, faire evoluer vers OAuth2 / JWT a duree de vie courte.',
+      ],
+      references: [
+        {
+          title: 'RFC 7617 — The "Basic" HTTP Authentication Scheme',
+          source: 'RFC 7617',
+          url: 'https://www.rfc-editor.org/rfc/rfc7617',
+          note: 'Specification normative du schema Basic, encodage Base64 et header WWW-Authenticate.',
+        },
+        {
+          title: 'Spring Security 6 — Basic Authentication',
+          source: 'Spring Security 6',
+          url: 'https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html',
+          note: 'Fonctionnement de BasicAuthenticationFilter et BasicAuthenticationEntryPoint.',
+        },
+      ],
+    },
     quizzes: [
       {
         id: 'q4-1',
@@ -289,6 +416,36 @@ export const CHAPTERS: ChapterMeta[] = [
       { id: 'matches-demo', title: 'Simulateur de verification matches(raw, encoded)' },
       { id: 'algo-comparison', title: 'DelegatingPasswordEncoder & Comparatif MD5/SHA/BCrypt/Argon2' },
     ],
+    conceptGuide: {
+      definition:
+        'Le hachage adaptatif (BCrypt, Argon2) transforme un mot de passe en empreinte irreversible accompagnee d’un salt aleatoire unique et d’un facteur de cout reglable.',
+      problem:
+        'Stocker des mots de passe en clair ou haches avec MD5 / SHA-256 expose les utilisateurs a une compromission instantanee par Rainbow Tables et cassage GPU en cas de fuite SQL.',
+      internalMechanics: [
+        'encode() genere un salt aleatoire 128 bits et execute 2^cost iterations Blowfish.',
+        'La chaine resultante ($2a$10$salt+hash) stocke l’algorithme, le cout et le salt ensemble.',
+        'matches(raw, encoded) extrait le salt de l’empreinte stockee, rehache raw et compare en temps constant.',
+      ],
+      bestPractices: [
+        'Toujours declarer un bean PasswordEncoder (BCryptPasswordEncoder ou Argon2 / DelegatingPasswordEncoder).',
+        'Calibrer le facteur de cout (ex: 10 a 12) pour viser ~100-250ms sans provoquer de DoS CPU.',
+        'Ne jamais reserver {noop} a autre chose que des tests unitaires locaux.',
+      ],
+      references: [
+        {
+          title: 'Spring Security 6 — Password Storage & DelegatingPasswordEncoder',
+          source: 'Spring Security 6',
+          url: 'https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html',
+          note: 'Architecture officielle BCryptPasswordEncoder, Argon2 et migration de hashes.',
+        },
+        {
+          title: 'OWASP Password Storage Cheat Sheet',
+          source: 'OWASP',
+          url: 'https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html',
+          note: 'Recommandations Argon2id, BCrypt et parametres de cout.',
+        },
+      ],
+    },
     quizzes: [
       {
         id: 'q5-1',
@@ -350,6 +507,42 @@ export const CHAPTERS: ChapterMeta[] = [
       { id: 'cors-lab', title: 'CORS Lab : Angular (:4200) -> Spring Boot (:8080)' },
       { id: 'session-lab', title: 'Session Lab : JSESSIONID, Flags & Stateful vs Stateless' },
     ],
+    conceptGuide: {
+      definition:
+        'CSRF protege les sessions a cookies contre les soumissions forgees, CORS autorise explicitement un frontend sur une autre origine navigateur, et SessionCreationPolicy controle la creation de HttpSession.',
+      problem:
+        'Desactiver CSRF sur une app a cookies expose aux actions forcees ; oublier http.cors() bloque le preflight OPTIONS des SPA Angular/React ; laisser une API REST stateful reduit sa scalabilite.',
+      internalMechanics: [
+        'CorsFilter s’execute avant AuthorizationFilter pour repondre aux requetes preflight OPTIONS.',
+        'CsrfFilter exige un token secret X-XSRF-TOKEN uniquement sur les requetes modifiantes avec session cookie.',
+        'SessionCreationPolicy.STATELESS empeche HttpSession et cookie JSESSIONID.',
+      ],
+      bestPractices: [
+        'Activer .cors(Customizer.withDefaults()) des qu’un frontend SPA consomme l’API depuis un autre port/domaine.',
+        'Ne desactiver .csrf() que pour les API purement stateless sans cookies d’authentification.',
+        'Sur toute session cookie, activer HttpOnly, Secure (HTTPS) et SameSite=Lax/Strict.',
+      ],
+      references: [
+        {
+          title: 'Spring Security 6 — Cross Site Request Forgery (CSRF) & CORS',
+          source: 'Spring Security 6',
+          url: 'https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html',
+          note: 'Quand activer ou desactiver CSRF et integration CorsFilter.',
+        },
+        {
+          title: 'OWASP Cross-Site Request Forgery Prevention Cheat Sheet',
+          source: 'OWASP',
+          url: 'https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html',
+          note: 'Synchronizer Token Pattern et attributs SameSite.',
+        },
+        {
+          title: 'MDN / Fetch Standard — Cross-Origin Resource Sharing (CORS)',
+          source: 'MDN / Fetch',
+          url: 'https://developer.mozilla.org/fr/docs/Web/HTTP/CORS',
+          note: 'Preflight OPTIONS et en-tetes Access-Control-Allow-*.',
+        },
+      ],
+    },
     quizzes: [
       {
         id: 'q6-1',
@@ -419,6 +612,36 @@ export const CHAPTERS: ChapterMeta[] = [
       { id: 'handlers-logout', title: 'DefaultLoginPage, Handlers & LogoutFilter' },
       { id: 'basic-vs-form', title: 'Comparatif interactif : HTTP Basic vs Form Login' },
     ],
+    conceptGuide: {
+      definition:
+        'Form Login est le mecanisme stateful historique de Spring Security pour applications HTML : il intercepte POST /login, cree une HttpSession (JSESSIONID) et redirige avec HTTP 302.',
+      problem:
+        'Dans une architecture API REST decouplee (EventPro + Angular/Mobile), une redirection 302 vers une page HTML /login casse les clients JSON qui attendent 401/403.',
+      internalMechanics: [
+        'UsernamePasswordAuthenticationFilter lit username, password et _csrf sur POST /login.',
+        'SavedRequestAwareAuthenticationSuccessHandler stocke la session et redirige en 302.',
+        'LogoutFilter intercepte POST /logout, invalide la session et supprime JSESSIONID.',
+      ],
+      bestPractices: [
+        'Conserver Form Login pour les applications MVC / Thymeleaf rendues cote serveur avec CSRF actif.',
+        'Choisir HTTP Basic (Stateless) ou OAuth2/JWT + RestAuthenticationEntryPoint pour une API REST comme EventPro.',
+        'Toujours executer la deconnexion en POST /logout (jamais en GET) pour eviter les deconnexions CSRF.',
+      ],
+      references: [
+        {
+          title: 'Spring Security 6 — Form Login & UsernamePasswordAuthenticationFilter',
+          source: 'Spring Security 6',
+          url: 'https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/form.html',
+          note: 'Cycle officiel du formulaire HTML, successHandler et LogoutFilter.',
+        },
+        {
+          title: 'OWASP Session Management Cheat Sheet',
+          source: 'OWASP',
+          url: 'https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html',
+          note: 'Bonnes pratiques sur JSESSIONID, regeneration a la connexion et logout.',
+        },
+      ],
+    },
     quizzes: [
       {
         id: 'q7-1',
@@ -475,6 +698,42 @@ export const EVENTPRO_LAB_META: ChapterMeta = {
     { id: 'error-inspector', title: 'RestAuthenticationEntryPoint & AccessDeniedHandler' },
     { id: 'visual-builder', title: 'SecurityFilterChain Visual Builder (First-Match-Wins)' },
   ],
+  conceptGuide: {
+    definition:
+      'EventPro Security Lab reunit un client REST style Postman, une base PostgreSQL simulee en direct et un generateur interactif de SecurityFilterChain pour valider la matrice des 5 roles.',
+    problem:
+      'Une seule regle mal ordonnee (/payments/** avant /payments/*/refund ou /events/** avant /events/*/stats) ouvre des failles critiques d’elevation de privileges.',
+    internalMechanics: [
+      'BasicAuthenticationFilter valide l’identite contre la table users (BCrypt) puis peuple SecurityContextHolder.',
+      'AuthorizationFilter evalue les rules dans l’ordre strict (first-match-wins) avant le Controller.',
+      'RestAuthenticationEntryPoint (401) et RestAccessDeniedHandler (403) retournent un JSON normalise avant toute requete SQL metier.',
+    ],
+    bestPractices: [
+      'Placer toutes les routes specifiques (/stats, /refund, /reservations/** DELETE) avant les wildcards generaux.',
+      'Distinguer clairement les statuts securite (401/403) des erreurs metier/BDD (404, 409, 503).',
+      'Verifier systematiquement chaque couple (Endpoint x Role) contre la matrice d’autorisation EventPro.',
+    ],
+    references: [
+      {
+        title: 'Spring Security 6 — Handling Security Exceptions (EntryPoint & AccessDeniedHandler)',
+        source: 'Spring Security 6',
+        url: 'https://docs.spring.io/spring-security/reference/servlet/architecture.html#servlet-exceptiontranslationfilter',
+        note: 'Delegation vers AuthenticationEntryPoint et AccessDeniedHandler.',
+      },
+      {
+        title: 'OWASP API Security Top 10 — API5:2023 Broken Function Level Authorization',
+        source: 'OWASP',
+        url: 'https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/',
+        note: 'Prevention des erreurs d’autorisation par role et methode HTTP.',
+      },
+      {
+        title: 'RFC 7617 — HTTP Basic Challenge (WWW-Authenticate)',
+        source: 'RFC 7617',
+        url: 'https://www.rfc-editor.org/rfc/rfc7617',
+        note: 'Format du header Basic et reponse 401 normative.',
+      },
+    ],
+  },
   quizzes: [
     {
       id: 'qlab-1',

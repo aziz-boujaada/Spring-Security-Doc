@@ -137,6 +137,21 @@ export interface ChapterSubSection {
   title: string;
 }
 
+export interface OfficialReference {
+  title: string;
+  source: 'Spring Security 6' | 'Spring Boot 3.2' | 'OWASP' | 'RFC 7617' | 'RFC 9110' | 'MDN / Fetch';
+  url: string;
+  note: string;
+}
+
+export interface ConceptGuide {
+  definition: string;
+  problem: string;
+  internalMechanics: string[];
+  bestPractices: string[];
+  references: OfficialReference[];
+}
+
 export interface ChapterMeta {
   id: string;
   number: string;
@@ -148,6 +163,7 @@ export interface ChapterMeta {
   durationMinutes: number;
   badgeName: string;
   subsections: ChapterSubSection[];
+  conceptGuide?: ConceptGuide;
   quizzes: QuizQuestion[];
   whatIfs: WhatIfScenario[];
 }
