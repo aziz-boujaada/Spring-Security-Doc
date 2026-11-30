@@ -49,7 +49,7 @@ export const SimulationPlayer: React.FC<SimulationPlayerProps> = ({
   } = useSimulationStore();
 
   const markSimulationCompleted = useProgressStore((s) => s.markSimulationCompleted);
-  const setMobileInspectorOpen = useUiStore((s) => s.setMobileInspectorOpen);
+  const { setMobileInspectorOpen, setRightInspectorOpen } = useUiStore();
   const [useAlternateView, setUseAlternateView] = useState(false);
 
   const activeScenario =
@@ -213,6 +213,8 @@ export const SimulationPlayer: React.FC<SimulationPlayerProps> = ({
             selectComponent(compId, true);
             if (window.innerWidth < 1024) {
               setMobileInspectorOpen(true);
+            } else {
+              setRightInspectorOpen(true);
             }
           }}
           heightClass={diagramHeightClass}
@@ -373,11 +375,11 @@ export const SimulationPlayer: React.FC<SimulationPlayerProps> = ({
                     ? ` · ${currentStep.databaseTrace.rowCount} ligne(s)`
                     : ''}
                 </div>
-                <pre className="font-mono text-[11px] p-2 rounded bg-white dark:bg-[#12151C] border border-slate-200 dark:border-[#232936] overflow-x-auto text-slate-800 dark:text-slate-200">
+                <pre className="font-mono text-[11px] p-2 rounded bg-white dark:bg-[#12151C] border border-slate-200 dark:border-[#232936] overflow-x-auto text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words">
                   {currentStep.databaseTrace.sql}
                 </pre>
                 {currentStep.databaseTrace.returnedRecord && (
-                  <pre className="font-mono text-[11px] p-2 rounded bg-white dark:bg-[#12151C] border border-emerald-500/30 overflow-x-auto text-emerald-700 dark:text-emerald-300">
+                  <pre className="font-mono text-[11px] p-2 rounded bg-white dark:bg-[#12151C] border border-emerald-500/30 overflow-x-auto text-emerald-700 dark:text-emerald-300 whitespace-pre-wrap break-words">
                     {currentStep.databaseTrace.returnedRecord}
                   </pre>
                 )}
@@ -430,7 +432,7 @@ export const SimulationPlayer: React.FC<SimulationPlayerProps> = ({
             )}
 
             {currentStep.payload.body ? (
-              <pre className="font-mono text-[11px] p-2 rounded bg-white dark:bg-[#12151C] border border-slate-200 dark:border-[#232936] overflow-x-auto text-slate-800 dark:text-slate-200">
+              <pre className="font-mono text-[11px] p-2 rounded bg-white dark:bg-[#12151C] border border-slate-200 dark:border-[#232936] overflow-x-auto text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words">
                 {currentStep.payload.body}
               </pre>
             ) : (

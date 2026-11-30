@@ -7,6 +7,7 @@ import { SimulationPlayer } from '../../components/simulation/SimulationPlayer';
 import { JavaCodePanel } from '../../components/code/JavaCodePanel';
 import { InteractiveQuiz } from '../../components/pedagogy/InteractiveQuiz';
 import { useSimulationStore } from '../../stores/useSimulationStore';
+import { useUiStore } from '../../stores/useUiStore';
 
 const chapter = CHAPTERS[1];
 
@@ -28,6 +29,7 @@ const CORE_COMPONENT_IDS = [
 
 export const Chapter2Architecture: React.FC = () => {
   const { selectedComponentId, selectComponent, liveHighlightLines } = useSimulationStore();
+  const { setRightInspectorOpen, setMobileInspectorOpen } = useUiStore();
 
   return (
     <div className="space-y-12">
@@ -86,7 +88,14 @@ export const Chapter2Architecture: React.FC = () => {
               <button
                 key={id}
                 type="button"
-                onClick={() => selectComponent(id, true)}
+                onClick={() => {
+                  selectComponent(id, true);
+                  if (window.innerWidth < 1024) {
+                    setMobileInspectorOpen(true);
+                  } else {
+                    setRightInspectorOpen(true);
+                  }
+                }}
                 className={`text-left rounded-xl border p-4 transition-colors cursor-pointer ${
                   active
                     ? 'border-[#6DB33F] bg-[#6DB33F]/10'
@@ -96,10 +105,10 @@ export const Chapter2Architecture: React.FC = () => {
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   {comp.category}
                 </div>
-                <div className="font-mono text-xs font-semibold text-slate-900 dark:text-white mt-0.5 truncate">
+                <div className="font-mono text-xs font-semibold text-slate-900 dark:text-white mt-0.5 break-words">
                   {comp.name}
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
                   {comp.summary}
                 </p>
               </button>

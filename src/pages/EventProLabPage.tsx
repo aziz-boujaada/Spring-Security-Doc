@@ -320,7 +320,7 @@ export const EventProLabPage: React.FC = () => {
                         }`}
                       >
                         <div className="font-mono font-semibold">{prof.role}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug break-words">
                           {prof.displayName}
                         </div>
                       </button>
@@ -495,13 +495,13 @@ export const EventProLabPage: React.FC = () => {
                     </div>
 
                     {activeResponseTab === 'body' && (
-                      <pre className="flex-1 font-mono text-xs p-3.5 rounded-lg bg-slate-50 dark:bg-[#0B0D11] border border-slate-200 dark:border-[#232936] overflow-x-auto text-slate-800 dark:text-slate-200 max-h-[300px]">
+                      <pre className="flex-1 font-mono text-xs p-3.5 rounded-lg bg-slate-50 dark:bg-[#0B0D11] border border-slate-200 dark:border-[#232936] overflow-x-auto text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words max-h-[440px]">
                         {lastResult.responseBody}
                       </pre>
                     )}
 
                     {activeResponseTab === 'db' && (
-                      <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-0.5">
+                      <div className="space-y-2.5">
                         {lastResult.dbTraces.map((trace, idx) => (
                           <div
                             key={idx}
@@ -1054,7 +1054,7 @@ export const EventProLabPage: React.FC = () => {
                     <span className="font-mono text-xs font-semibold text-sky-600 dark:text-sky-400 w-14">
                       {rule.method}
                     </span>
-                    <span className="font-mono text-xs text-slate-900 dark:text-white truncate">
+                    <span className="font-mono text-xs text-slate-900 dark:text-white break-all">
                       {rule.pattern}
                     </span>
                     <span className="font-mono text-xs text-[#528E2B] dark:text-[#6DB33F]">

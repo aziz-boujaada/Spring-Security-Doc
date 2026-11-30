@@ -158,25 +158,30 @@ export const TopBar: React.FC = () => {
             <button
               type="button"
               onClick={toggleFocusMode}
-              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Masquer ou afficher les panneaux lateraux"
             >
               <Maximize2 className="w-3.5 h-3.5" />
-              <span>Focus</span>
+              <span>{leftSidebarOpen || rightInspectorOpen ? 'Plein ecran' : 'Afficher panneaux'}</span>
             </button>
 
             <button
               type="button"
               onClick={toggleRightInspector}
-              className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                rightInspectorOpen
+                  ? 'border-[#6DB33F]/60 bg-[#6DB33F]/10 text-[#4B8325] dark:text-[#6DB33F]'
+                  : 'border-slate-200 dark:border-[#232936] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
+              }`}
               title={rightInspectorOpen ? 'Masquer l’inspecteur' : 'Afficher l’inspecteur'}
               aria-label={rightInspectorOpen ? 'Masquer l’inspecteur' : 'Afficher l’inspecteur'}
             >
               {rightInspectorOpen ? (
-                <PanelRightClose className="w-4 h-4" />
+                <PanelRightClose className="w-3.5 h-3.5" />
               ) : (
-                <PanelRightOpen className="w-4 h-4" />
+                <PanelRightOpen className="w-3.5 h-3.5" />
               )}
+              <span>Inspecteur</span>
             </button>
           </>
         )}

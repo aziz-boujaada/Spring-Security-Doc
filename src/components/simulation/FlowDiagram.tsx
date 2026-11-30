@@ -70,7 +70,7 @@ const SpringCustomNode: React.FC<NodeProps<Node<SpringNodeData>>> = ({ data }) =
 
   return (
     <div
-      className={`w-[196px] rounded-xl overflow-hidden transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${
+      className={`w-[216px] rounded-xl overflow-hidden transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${
         statusClasses[status]
       } ${selectedInInspector ? 'outline-2 outline-sky-500 outline-offset-2' : ''}`}
     >
@@ -104,11 +104,11 @@ const SpringCustomNode: React.FC<NodeProps<Node<SpringNodeData>>> = ({ data }) =
           {status === 'error' && <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />}
         </div>
 
-        <div className="font-display text-[13px] font-bold leading-snug truncate" title={label}>
+        <div className="font-display text-[13px] font-bold leading-snug break-words" title={label}>
           {label}
         </div>
         {sublabel && (
-          <div className="font-mono text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+          <div className="font-mono text-[11px] text-slate-600 dark:text-slate-300 leading-tight break-words mt-0.5">
             {sublabel}
           </div>
         )}

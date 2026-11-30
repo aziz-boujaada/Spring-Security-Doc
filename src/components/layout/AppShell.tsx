@@ -44,7 +44,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         <div className="flex-1 flex relative">
           {/* Desktop Left Sidebar */}
           {leftSidebarOpen && (
-            <aside className="hidden lg:block w-64 xl:w-72 shrink-0 border-r border-slate-200 dark:border-[#232936] bg-white dark:bg-[#0E1117] sticky top-14 h-[calc(100vh-3.5rem)]">
+            <aside className="hidden lg:block w-56 xl:w-60 shrink-0 border-r border-slate-200 dark:border-[#232936] bg-white dark:bg-[#0E1117] sticky top-14 h-[calc(100vh-3.5rem)]">
               <LeftSidebar />
             </aside>
           )}
@@ -77,14 +77,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
           {/* Central Workspace Stage */}
           <main className="flex-1 min-w-0 lab-grid-bg">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-16">
+            <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-16">
               {children}
             </div>
           </main>
 
           {/* Desktop Right Contextual Inspector */}
           {rightInspectorOpen && (
-            <div className="hidden lg:block w-80 xl:w-96 shrink-0 border-l border-slate-200 dark:border-[#232936] sticky top-14 h-[calc(100vh-3.5rem)]">
+            <div className="hidden lg:block w-72 xl:w-80 shrink-0 border-l border-slate-200 dark:border-[#232936] sticky top-14 h-[calc(100vh-3.5rem)]">
               <RightInspector />
             </div>
           )}

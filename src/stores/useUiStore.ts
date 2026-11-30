@@ -18,7 +18,7 @@ interface UiState {
 
 export const useUiStore = create<UiState>((set, get) => ({
   leftSidebarOpen: true,
-  rightInspectorOpen: true,
+  rightInspectorOpen: false,
   searchOpen: false,
   mobileNavOpen: false,
   mobileInspectorOpen: false,
